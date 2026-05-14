@@ -1,0 +1,24 @@
+// Set required env vars before any module imports
+process.env.NODE_ENV = 'test';
+process.env.LOG_LEVEL = 'error';
+process.env.AUDIOSOCKET_PORT = '19092';
+process.env.HTTP_PORT = '18090';
+process.env.STT_URL = 'http://localhost:8001';
+process.env.LLM_URL = 'http://localhost:11434';
+process.env.TTS_WS_URL = 'ws://localhost:8000/stream/tts';
+process.env.LLM_MODEL = 'qwen3:4b';
+process.env.TTS_VOICE = 'Emma';
+process.env.TTS_AUDIO_FORMAT = 'pcm8';
+process.env.VAD_SPEECH_THRESHOLD = '0.5';
+process.env.VAD_CONSECUTIVE_SPEECH_FRAMES = '3';
+process.env.VAD_SILENCE_FRAMES_FOR_END = '40';
+process.env.VAD_BARGE_IN_THRESHOLD = '0.6';
+process.env.VAD_BARGE_IN_CONSECUTIVE_FRAMES = '4';
+process.env.ASTERISK_ARI_URL = 'http://192.168.1.10:8088/asterisk/ari';
+process.env.ASTERISK_ARI_USER = 'vapi_ai';
+process.env.ASTERISK_ARI_PASS = 'test';
+process.env.N8N_WEBHOOK_BASE_URL = 'http://localhost:5678/webhook';
+process.env.MAX_CONCURRENT_SESSIONS = '10';
+process.env.LLM_MAX_TOOL_ITERATIONS = '5';
+process.env.LLM_TOOL_TIMEOUT_MS = '5000';
+process.env.LLM_REQUEST_TIMEOUT_MS = '10000';
