@@ -4,9 +4,29 @@ import { preparePcmForVad } from './Resampler';
 import { config } from '../config';
 import { ILogger } from '../utils/Logger';
 
-// avr-vad exports a VoiceActivityDetector class compatible with Silero v5
-// eslint-disable-next-line @typescript-eslint/no-require-imports
-const { VoiceActivityDetector } = require('avr-vad');
+/**
+ * avr-vad exports RealTimeVAD and NonRealTimeVAD classes.
+ * RealTimeVAD.new() is the factory method to create instances.
+ */
+function _loadVADClass() {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const mod = require('avr-vad');
+
+  const cls = mod.RealTimeVAD ?? mod.default?.RealTimeVAD ?? mod.default;
+
+  if (typeof cls !== 'function') {
+    throw new Error(
+      `avr-vad: could not resolve RealTimeVAD constructor. ` +
+      `Module keys: ${Object.keys(mod).join(', ')}`
+    );
+  }
+
+  return cls;
+}
+
+// Resolve once at module load time so the error surfaces immediately
+// rather than on the first call attempt.
+const RealTimeVAD = _loadVADClass();
 
 export interface VadState {
   isSpeech: boolean;
@@ -16,7 +36,7 @@ export interface VadState {
 }
 
 export class VadProcessor {
-  private vad: InstanceType<typeof VoiceActivityDetector> | null = null;
+  private vad: InstanceType<typeof RealTimeVAD> | null = null;
   private initialized = false;
 
   // Frame counters — caller resets as needed via reset()
@@ -34,8 +54,7 @@ export class VadProcessor {
 
   async init(): Promise<void> {
     if (this.initialized) return;
-    this.vad = new VoiceActivityDetector({ sampleRate: 16000 });
-    await this.vad.init();
+    this.vad = await RealTimeVAD.new({ model: 'v5' });
     this.initialized = true;
     this.log.debug('VAD initialized (Silero v5 @ 16kHz)');
   }
@@ -43,16 +62,12 @@ export class VadProcessor {
   /**
    * Process one 8kHz PCM16 frame (320 bytes = 20ms).
    * Returns the raw speech probability from Silero.
-   *
-   * Caller is responsible for thresholding and state tracking
-   * (different thresholds for LISTENING vs SPEAKING/barge-in).
    */
   async processFrame(pcm8kFrame: Buffer): Promise<number> {
     if (!this.vad || !this.initialized) {
       throw new Error('VadProcessor not initialized — call init() first');
     }
 
-    // Upsample 8kHz→16kHz, convert to Float32 (Silero requirement)
     const float32at16k = preparePcmForVad(pcm8kFrame);
     const probability: number = await this.vad.process(float32at16k);
     return probability;
@@ -60,10 +75,6 @@ export class VadProcessor {
 
   /**
    * Stateful processing with consecutive-frame counters.
-   * Returns the current VAD state after processing this frame.
-   *
-   * @param pcm8kFrame  - 320-byte PCM16 8kHz audio frame
-   * @param threshold   - override default speechThreshold if provided
    */
   async processStateful(pcm8kFrame: Buffer, threshold?: number): Promise<VadState> {
     const prob = await this.processFrame(pcm8kFrame);
@@ -88,23 +99,14 @@ export class VadProcessor {
     };
   }
 
-  /**
-   * Check if enough consecutive speech frames have been seen to confirm speech.
-   */
   isSpeechConfirmed(requiredFrames: number): boolean {
     return this.consecutiveSpeechFrames >= requiredFrames;
   }
 
-  /**
-   * Check if enough consecutive silence frames have been seen to confirm end of speech.
-   */
   isSilenceConfirmed(requiredFrames: number): boolean {
     return this.consecutiveSilenceFrames >= requiredFrames;
   }
 
-  /**
-   * Reset frame counters (call when transitioning states).
-   */
   reset(): void {
     this.consecutiveSpeechFrames = 0;
     this.consecutiveSilenceFrames = 0;

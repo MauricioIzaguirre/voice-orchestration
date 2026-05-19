@@ -83,7 +83,7 @@ if ($metrics) {
     Write-Host '  Metrics snapshot:'
     Write-Host ("      activeSessions={0}  completedSessions={1}" -f $metrics.activeSessions, $metrics.completedSessions)
     Write-Host ("      avgSttMs={0}  avgLlmMs={1}  avgTtsMs={2}  avgTotalMs={3}" -f `
-        $metrics.avgSttMs, $metrics.avgLmMs, $metrics.avgTtsMs, $metrics.avgTotalTurnMs)
+        $metrics.avgSttMs, $metrics.avgLlmMs, $metrics.avgTtsMs, $metrics.avgTotalTurnMs)
 }
 
 Write-Host ''
